@@ -2883,6 +2883,21 @@ fn op_dom_inner(shared: SharedState, cmd: String, arg1: String, arg2: String) ->
         shared.borrow_mut().navigation_timing.record(&arg1);
         return "null".into();
     }
+    if cmd == "set_focused" {
+        let mut state = shared.borrow_mut();
+        let node = arg1.parse::<u32>().ok().filter(|id| *id != 0).map(NodeId::new);
+        let changed = state.dom.as_ref().is_some_and(|dom| dom.set_focused(node));
+        if changed {
+            state.activity_generation = state.activity_generation.wrapping_add(1);
+            #[cfg(feature = "render")]
+            {
+                state.prepared_render = None;
+                state.pending_style_mutations.clear();
+                state.resolved_scroll = None;
+            }
+        }
+        return "null".into();
+    }
     if cmd == "document_lifecycle" {
         let mut state = shared.borrow_mut();
         if arg1 == "load" {
